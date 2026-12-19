@@ -1,0 +1,38 @@
+defaults:
+  - wan22_sim_robotwin
+  - override model: wan22_adaptive_gate
+  - _self_
+
+ckpt: null
+
+model:
+  load_text_encoder: true
+  skip_dit_load_from_pretrain: true
+  action_dit_pretrained_path: null
+  adaptive_gate_policy:
+    policy_type: grpo
+    state_condition: observation
+    grpo:
+      initial_gate: 0.5
+      mean_head_init_std: 1.0e-3
+      decision_interval: 0
+      episode_offset_enabled: true
+      episode_initial_log_std: 0.4
+      episode_min_log_std: 0.4
+      episode_max_log_std: 2.0
+      freeze_mean_bias: true
+      state_norm_momentum: 1.0
+      chunk_state_enabled: true
+      initial_log_std: -0.7
+      min_log_std: -0.7
+      max_log_std: 2.0
+      composition: log_multiplicative
+      gate_floor: 1.0e-3
+      state_scale: 4.0
+
+EVALUATION:
+  protocol: deployment
+  visual_gate_mode: policy
+  visual_gate: null
+  policy_checkpoint: null
+  replan_steps: 32

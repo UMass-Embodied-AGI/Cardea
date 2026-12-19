@@ -1,0 +1,75 @@
+defaults:
+  - _self_
+  - dataset: null
+  - model: null
+  - task: null
+
+scheduler:
+  lr_scheduler_type: "cosine"
+  learning_rate: 1.0e-4
+  num_epochs: 1
+  max_steps: null
+  log_every: 10
+  save_every: 100
+  eval_every: 50
+  eval_num_inference_steps: 50
+  num_checkpoint_limit: 3
+
+train:
+  gradient_accumulation_steps: 1
+  grad_checkpointing: false
+  mixed_precision: "bf16"
+  seed: 42
+  max_grad_norm: 1.0
+  weight_decay: 0.0
+  resume: latest
+  initial_infer: false
+  visual_gate:
+    enabled: false
+    distribution: bernoulli
+    probability_gamma_one: 0.5
+    seed: ${train.seed}
+
+eval:
+  ckpt: null
+  output_dir: null
+  name: null
+  split: train
+  num_samples: 8
+  sample_offset: 0
+  num_inference_steps: ${scheduler.eval_num_inference_steps}
+  text_cfg_scale: 1.0
+  visual_gate: null
+  save_each_sample: true
+
+output_dir: ./runs/train/${now:%Y-%m-%d}_${now:%H-%M-%S}
+batch_size: 16
+num_workers: 8
+seed: 42
+nccl_timeout: 7200
+find_unused_parameters: false
+report_to: null
+
+logging:
+  enable_console: true
+  level: INFO
+  colorize_console: true
+  log_file: pipeline.log
+  file_level: INFO
+  main_process_only: true
+
+wandb:
+  enabled: false
+  workspace: null
+  project: wam
+  name: train
+  group: null
+  mode: online
+  id: null
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: .
+  output_subdir: null

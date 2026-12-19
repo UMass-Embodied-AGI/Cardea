@@ -1,0 +1,111 @@
+model_id: Wan-AI/Wan2.2-TI2V-5B
+tokenizer_model_id: Wan-AI/Wan2.1-T2V-1.3B
+tokenizer_max_len: 128
+load_text_encoder: false
+proprio_dim: ${dataset.train.processor.proprio_output_dim}
+redirect_common_files: true
+mot_checkpoint_mixed_attn: true
+mot_mode: joint
+action_dit_pretrained_path: checkpoints/ActionDiT_linear_interp_Wan22_alphascale_1024hdim.pt
+skip_dit_load_from_pretrain: false
+
+video_dit:
+  has_image_input: false
+  patch_size: [1, 2, 2]
+  in_dim: 48
+  hidden_dim: 3072
+  ffn_dim: 14336
+  freq_dim: 256
+  text_dim: 4096
+  out_dim: 48
+  num_heads: 24
+  attn_head_dim: 128
+  num_layers: 30
+  eps: 1.0e-06
+  seperated_timestep: true
+  require_clip_embedding: false
+  require_vae_embedding: false
+  fuse_vae_embedding_in_latents: true
+  use_gradient_checkpointing: ${model.mot_checkpoint_mixed_attn}
+  video_attention_mask_mode: "first_frame_causal"
+  action_conditioned: false
+  action_dim: ${dataset.train.processor.action_output_dim}
+  action_group_causal_mask_mode: "group_diagonal"
+
+action_dit:
+  action_dim: ${dataset.train.processor.action_output_dim}
+  hidden_dim: 1024
+  ffn_dim: 4096
+  num_heads: 24
+  attn_head_dim: 128
+  num_layers: 30
+  text_dim: ${model.text_encoder.caption_channels}
+  freq_dim: 256
+  eps: 1.0e-06
+  use_gradient_checkpointing: ${model.mot_checkpoint_mixed_attn}
+
+video_scheduler:
+  train_sampling_steps: 1000
+  predict_flow_v: true
+  noise_schedule: linear_flow
+  pred_sigma: false
+  learn_sigma: true
+  vis_sampler: flow_euler_ltx
+  flow_shift: 5.0
+  inference_flow_shift: 5.0
+  weighting_scheme: logit_normal
+  weighting_scheme_discriminator: logit_normal_trigflow
+  add_noise_timesteps: [1.57080]
+  logit_mean: 0.0
+  logit_std: 1.0
+  logit_mean_discriminator: 0.0
+  logit_std_discriminator: 1.0
+  mode_scale: 1.29
+  sigma_data: 1.0
+  p_low: null
+  p_high: null
+  timestep_norm_scale_factor: 1.0
+  pretrain_timestep_norm_scale_factor: 1.0
+  discrete_norm_timestep: False
+
+action_scheduler:
+  train_sampling_steps: 1000
+  predict_flow_v: ${model.video_scheduler.predict_flow_v}
+  noise_schedule: ${model.video_scheduler.noise_schedule}
+  pred_sigma: ${model.video_scheduler.pred_sigma}
+  learn_sigma: ${model.video_scheduler.learn_sigma}
+  vis_sampler: ${model.video_scheduler.vis_sampler}
+  flow_shift: 5.0
+  inference_flow_shift: 5.0
+  weighting_scheme: ${model.video_scheduler.weighting_scheme}
+  weighting_scheme_discriminator: ${model.video_scheduler.weighting_scheme_discriminator}
+  add_noise_timesteps: ${model.video_scheduler.add_noise_timesteps}
+  logit_mean: ${model.video_scheduler.logit_mean}
+  logit_std: ${model.video_scheduler.logit_std}
+  logit_mean_discriminator: ${model.video_scheduler.logit_mean_discriminator}
+  logit_std_discriminator: ${model.video_scheduler.logit_std_discriminator}
+  mode_scale: ${model.video_scheduler.mode_scale}
+  sigma_data: ${model.video_scheduler.sigma_data}
+  p_low: ${model.video_scheduler.p_low}
+  p_high: ${model.video_scheduler.p_high}
+  timestep_norm_scale_factor: ${model.video_scheduler.timestep_norm_scale_factor}
+  pretrain_timestep_norm_scale_factor: ${model.video_scheduler.pretrain_timestep_norm_scale_factor}
+  discrete_norm_timestep: ${model.video_scheduler.discrete_norm_timestep}
+
+vae:
+  vae_type: WanVideoVAE38
+  pretrained_model_name_or_path: DiffSynth-Studio/Wan-Series-Converted-Safetensors/Wan2.2_VAE.safetensors
+  weight_dtype: bfloat16
+  vae_latent_dim: 48
+  vae_downsample_rate: 16
+  vae_stride: [4, 16, 16]
+
+text_encoder:
+  text_encoder_name: wan22_t5
+  text_embedding_cache_tag: wan22_t5_3b
+  caption_channels: 4096
+  model_max_length: ${model.tokenizer_max_len}
+
+loss:
+  lambda_video: 1.0
+  lambda_action: 1.0

@@ -1,0 +1,122 @@
+defaults:
+  - wan22_robotwin_joint_visual_gate_3cam384_1e-4
+  - override model: wan22_adaptive_gate
+  - _self_
+
+model_backend: wan22
+
+nccl_timeout: 3600
+
+model:
+  load_text_encoder: true
+  skip_dit_load_from_pretrain: true
+  action_dit_pretrained_path: null
+  mot_checkpoint_mixed_attn: false
+  adaptive_gate_policy:
+    policy_type: grpo
+    state_condition: observation
+    grpo:
+      initial_gate: 0.5
+      mean_head_init_std: 1.0e-3
+      decision_interval: 0
+      episode_offset_enabled: true
+      episode_initial_log_std: 0.4
+      episode_min_log_std: 0.4
+      episode_max_log_std: 2.0
+      freeze_mean_bias: true
+      state_norm_momentum: 1.0
+      chunk_state_enabled: true
+      initial_log_std: -0.7
+      min_log_std: -1.6
+      max_log_std: 2.0
+
+train:
+  stage: adaptive_gate_grpo
+  mixed_precision: "no"
+  seed: 42
+  resume: null
+  backbone_checkpoint: hf://gzzyyxy/endpoint_wan22_robotwin_clean
+  policy_checkpoint: null
+  visual_gate:
+    enabled: false
+
+grpo:
+  backbone_dtype: bf16
+  num_generations: 8
+  num_env_seeds: 2
+  ppo_epochs: 1
+  grad_accum: 0
+  timestep_fraction: 1.0
+  learning_rate: 1.0e-2
+  encoder_learning_rate: 1.0e-4
+  head_learning_rate: 1.0e-4
+  weight_decay: 0.0
+  head_weight_decay: 0.5
+  encoder_weight_decay: 0.0
+  max_grad_norm: 1.0
+  clip_range: 0.02
+  advantage_clip: 1.5
+  use_reference_policy: false
+  kl_coefficient: 0.01
+  reward_type: binary
+  max_train_steps: 250
+  checkpointing_steps: 10
+  checkpoints_total_limit: 0
+
+rollout:
+  environment: robotwin
+  robotwin_root: thirdparty/fastwam/third_party/RoboTwin
+  robotwin_tasks: blocks_ranking_size
+  task_config: demo_clean
+  instruction_type: unseen
+  instruction: null
+  env_seed: 200
+  num_chunks: 16
+  action_horizon: 32
+  num_inference_steps: ${scheduler.eval_num_inference_steps}
+  text_cfg_scale: 1.0
+  negative_prompt: ""
+  sigma_shift: null
+  rand_device: cpu
+  tiled: false
+  parallel: true
+  rollout_workers: 8
+  max_denoise_batch: 8
+  shared_init_noise: true
+  scene_pool: 32
+  scene_pool_visits: 0
+  scene_pool_mode: adaptive
+  scene_pool_vet_step: 1
+  scene_pool_min_successes: 2
+  scene_pool_max_successes: 6
+  mix_retry_give_up: 10
+  video_samples: 1
+  video_every: 10
+  video_fps: 10
+  video_dense: false
+  video_dense_every: 10
+
+evaluation:
+  protocol: grpo
+  num_seeds: 64
+  interval: 10
+  seed_base: 2000000
+  seed_dir: cardea/model/rl/eval_seeds
+  replan_steps: 32
+  modes: [deterministic]
+  keep_best_checkpoint: false
+  top_k_checkpoints: 3
+  fixed_gate_baselines: []
+  baseline_target_run: null
+
+eval:
+  visual_gate_mode: policy
+  visual_gate: null
+
+debug: false
+report_to: null
+
+wandb:
+  enabled: true
+  project: wam
+  name: wan22-rw-gate-chunkwise-blocks

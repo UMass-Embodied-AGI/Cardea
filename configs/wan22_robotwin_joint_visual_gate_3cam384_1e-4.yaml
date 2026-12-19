@@ -1,0 +1,15 @@
+defaults:
+  - wan22_robotwin_joint_3cam384_1e-4
+  - _self_
+
+train:
+  resume: null
+  visual_gate:
+    enabled: true
+    probability_gamma_one: 0.5
+
+batch_size: 32
+num_workers: 8
+report_to: null
+
+debug: false

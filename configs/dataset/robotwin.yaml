@@ -1,0 +1,98 @@
+environment: robotwin
+
+infer_samples_in_training: [0, 254216, 549691]
+
+train:
+  _target_: cardea.dataset.lerobot.robot_video_dataset.RobotVideoDataset
+  output_dir: null
+  dataset_dirs:
+    - ./data/robotwin2.0.clean
+
+  shape_meta:
+    images:
+      - key: cam_high
+        raw_shape: [3, 480, 640]
+        shape: [3, 240, 320]
+      - key: cam_left_wrist
+        raw_shape: [3, 480, 640]
+        shape: [3, 240, 320]
+      - key: cam_right_wrist
+        raw_shape: [3, 480, 640]
+        shape: [3, 240, 320]
+    action:
+      - key: default
+        raw_shape: 14
+        shape: 14
+    state:
+      - key: default
+        raw_shape: 14
+        shape: 14
+
+  num_frames: 33
+  global_sample_stride: 1
+  action_video_freq_ratio: 4
+  video_size: [384, 320]
+  camera_key: null
+
+  val_set_proportion: 0.0
+  is_training_set: true
+  skip_padding_as_possible: false
+  concat_multi_camera: robotwin
+
+  pretrained_norm_stats: null
+
+  processor:
+    _target_: cardea.dataset.lerobot.processors.fastwam_processor.FastWAMProcessor
+    shape_meta: ${dataset.train.shape_meta}
+    num_obs_steps: ${dataset.train.num_frames}
+    num_output_cameras: 3
+    action_output_dim: 14
+    proprio_output_dim: 14
+
+    action_state_transforms: null
+    use_stepwise_action_norm: false
+    norm_default_mode: z-score
+    norm_exception_mode: null
+
+    action_state_merger:
+      _target_: cardea.dataset.lerobot.transforms.action_state_merger.ConcatLeftAlign
+
+    train_transforms:
+      - _target_: cardea.dataset.lerobot.transforms.image.ToTensor
+      - _target_: torchvision.transforms.Resize
+        size: [240, 320]
+    val_transforms:
+      - _target_: cardea.dataset.lerobot.transforms.image.ToTensor
+      - _target_: torchvision.transforms.Resize
+        size: [240, 320]
+
+  text_embedding_cache_dir: ./data/robotwin2.0.clean/cache/text_embeddings
+  text_embedding_cache_tag: ${model.text_encoder.text_embedding_cache_tag}
+  load_text_embeds: true
+  context_len: ${model.text_encoder.model_max_length}
+
+  video_latent_cache:
+    enabled: false
+    filesystem: posix
+    cache_dir: ./data/robotwin2.0.clean/cache/wamvae_9x384x320_${dataset.train.video_latent_cache.dtype}_${model.vae.vae_type}
+    required: true
+    verify_complete: true
+    dtype: bf16
+    shard_size: 16384
+    precompute_batch_size: 16
+    precompute_num_workers: 8
+    expected_metadata:
+      dataset_dirs: ${dataset.train.dataset_dirs}
+      num_frames: ${dataset.train.num_frames}
+      global_sample_stride: ${dataset.train.global_sample_stride}
+      action_video_freq_ratio: ${dataset.train.action_video_freq_ratio}
+      video_size: ${dataset.train.video_size}
+      concat_multi_camera: ${dataset.train.concat_multi_camera}
+      camera_key: ${dataset.train.camera_key}
+      cache_dtype: ${dataset.train.video_latent_cache.dtype}
+      vae_type: ${model.vae.vae_type}
+      vae_pretrained_model_name_or_path: ${model.vae.pretrained_model_name_or_path}
+      vae_weight_dtype: ${model.vae.weight_dtype}
+      vae_latent_dim: ${model.vae.vae_latent_dim}
+      vae_downsample_rate: ${model.vae.vae_downsample_rate}
+      vae_stride: ${model.vae.vae_stride}

@@ -1,0 +1,23 @@
+defaults:
+  - wan22_robotwin_gate_chunkwise_grpo_s32_r8_p2
+  - _self_
+
+rollout:
+  scene_pool_dir: cardea/model/rl/train_scene_pools/logmul
+
+model:
+  adaptive_gate_policy:
+    grpo:
+      composition: log_multiplicative
+      gate_floor: 1.0e-3
+      state_scale: 4.0
+      min_log_std: -0.7
+
+evaluation:
+  gate_direction_labels: null
+
+grpo:
+  head_learning_rate: 2.0e-3
+  head_weight_decay: 0.05
+  head_l2_coefficient: 0.01
+  advantage_clip: 5.0

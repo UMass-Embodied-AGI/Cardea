@@ -1,0 +1,6 @@
+defaults:
+  - wan22_robotwin_gate_chunkwise_grpo_s32_r8_p2
+  - _self_
+
+rollout:
+  task_config: demo_randomized
